@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sky-Fall Studio</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @keyframes pulseRing {
+      0% { transform: translate(-50%, -50%) scale(0.75); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; }
+    }
+    .pulse-ring {
+      animation: pulseRing 1.4s ease-out infinite;
+    }
+    .cursor-glide {
+      transition: left 620ms cubic-bezier(0.22, 1, 0.36, 1), top 620ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-5xl mx-auto p-4 sm:p-6 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--border)]">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center shrink-0">
+          <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <path d="M4 7L16 26L28 7L22.5 7L16 17.5L9.5 7H4Z" fill="var(--primary)"/>
+            <path d="M11 6L16 13.5L21 6H17.5L16 8.6L14.5 6H11Z" fill="var(--chart-2)"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg font-semibold tracking-tight leading-tight">Sky-Fall Studio</h1>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">v0.3.0</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">Talk, it clicks &mdash; model-agnostic voice + screen agent rebuilt from freefall</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)]">
+          <span class="w-2 h-2 rounded-full bg-[var(--success)]"></span>
+          <span class="text-[var(--foreground)] font-medium">Offline Demo Ready</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="flex gap-1 overflow-x-auto whitespace-nowrap pb-1 border-b border-[var(--border)]" role="tablist">
+      <button type="button" data-tab="studio" class="tab-btn px-3.5 py-2 text-xs font-medium rounded-t-lg border-b-2 transition-colors">
+        Control Studio
+      </button>
+      <button type="button" data-tab="architecture" class="tab-btn px-3.5 py-2 text-xs font-medium rounded-t-lg border-b-2 transition-colors">
+        Codebase Map
+      </button>
+      <button type="button" data-tab="safety" class="tab-btn px-3.5 py-2 text-xs font-medium rounded-t-lg border-b-2 transition-colors">
+        Safety &amp; CLI
+      </button>
+    </nav>
+
+    <!-- TAB 1: CONTROL STUDIO -->
+    <section id="tab-studio" class="tab-panel space-y-4">
+      <!-- Controls Bar -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1 min-w-0">
+            <input id="cmd-input" type="text"
+              value="Open Settings and toggle dark mode"
+              placeholder="Say or type a command for Sky-Fall..."
+              class="w-full px-3.5 py-2.5 text-sm rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] placeholder-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]" />
+          </div>
+          <button id="run-btn" type="button"
+            class="px-4 py-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-medium hover:opacity-90 transition-opacity shrink-0">
+            Run Command
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs text-[var(--muted-foreground)] mr-1">Try:</span>
+            <button type="button" class="preset-btn text-xs px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors" data-cmd="Scroll down to view release notes">Scroll down</button>
+            <button type="button" class="preset-btn text-xs px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors" data-cmd="Open Settings and toggle dark mode">Toggle dark mode</button>
+            <button type="button" class="preset-btn text-xs px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors" data-cmd="Search docs for safety gate policy">Search docs</button>
+            <button type="button" class="preset-btn text-xs px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] transition-colors" data-cmd="Delete system cache files">Delete cache (risky)</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+              Mode
+              <select id="mode-select" class="px-2 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                <option value="dry-run" selected>dry-run (safe)</option>
+                <option value="confirm">confirm</option>
+                <option value="live">live</option>
+              </select>
+            </label>
+            <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+              Model
+              <select id="provider-select" class="px-2 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                <option value="fake:demo" selected>fake:demo (local)</option>
+                <option value="gemini:2.5-flash">gemini:2.5-flash</option>
+                <option value="anthropic:claude-sonnet">anthropic:claude-sonnet</option>
+                <option value="openai:gpt-4o">openai:gpt-4o</option>
+                <option value="ollama:local">ollama:local</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Simulator Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Virtual Screen -->
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col">
+          <div class="px-3.5 py-2 border-b border-[var(--border)] flex items-center justify-between text-xs">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[var(--error)] opacity-80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[var(--warning)] opacity-80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[var(--success)] opacity-80"></span>
+              <span class="ml-2 font-mono text-[var(--muted-foreground)]">Simulated Desktop &bull; 1280&times;720</span>
+            </div>
+            <span id="screen-status" class="font-mono text-[var(--muted-foreground)]">idle</span>
+          </div>
+
+          <div id="virtual-screen" class="relative w-full h-72 sm:h-80 bg-[var(--background)] overflow-hidden select-none">
+            <!-- Mock Window UI -->
+            <div class="absolute inset-4 rounded-xl border border-[var(--border)] bg-[var(--card)] flex flex-col overflow-hidden">
+              <div class="px-3 py-2 border-b border-[var(--border)] flex items-center justify-between text-xs">
+                <span class="font-semibold">Sky-Fall Workspace</span>
+                <div class="flex items-center gap-2">
+                  <span id="target-search" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]">Search docs...</span>
+                  <span id="target-settings" class="px-2 py-0.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">Settings</span>
+                </div>
+              </div>
+              <div class="flex-1 p-3 grid grid-cols-3 gap-2.5 text-xs">
+                <div class="col-span-1 rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-2">
+                  <div class="font-medium text-[var(--foreground)]">Quick Actions</div>
+                  <div class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">Voice PTT (Ctrl+Space)</div>
+                  <div id="target-theme" class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] flex items-center justify-between">
+                    <span>Dark Mode</span>
+                    <span id="theme-pill" class="w-6 h-3.5 rounded-full bg-[var(--primary)] inline-block"></span>
+                  </div>
+                  <div id="target-cache" class="p-1.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--error)]">Clear Cache</div>
+                </div>
+                <div id="target-content" class="col-span-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-1.5">
+                  <div class="font-medium text-[var(--foreground)]">Release Notes &mdash; v0.3.0</div>
+                  <div class="h-2.5 w-5/6 rounded bg-[var(--card)] border border-[var(--border)]"></div>
+                  <div class="h-2.5 w-4/6 rounded bg-[var(--card)] border border-[var(--border)]"></div>
+                  <div class="h-2.5 w-full rounded bg-[var(--card)] border border-[var(--border)]"></div>
+                  <div class="pt-2 text-[var(--muted-foreground)]">Fast decision routing enabled. Local safety gate active.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Path SVG -->
+            <svg id="path-svg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
+              <path id="action-path" d="" fill="none" stroke="var(--primary)" stroke-width="0.6" stroke-dasharray="1.8 1.2" stroke-linecap="round" opacity="0.85"></path>
+            </svg>
+
+            <!-- Sky-Fall Companion Reticle -->
+            <div id="companion" class="cursor-glide absolute pointer-events-none" style="left: 50%; top: 50%; transform: translate(-50%, -50%);">
+              <div id="companion-pulse" class="hidden pulse-ring absolute left-1/2 top-1/2 w-10 h-10 rounded-full border-2 border-[var(--primary)]"></div>
+              <div class="w-7 h-7 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shadow-md border-2 border-[var(--background)]">
+                <svg width="14" height="14" viewBox="0 0 32 32" fill="none">
+                  <path d="M5 8L16 25L27 8H21.5L16 16.5L10.5 8H5Z" fill="currentColor"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Callout Badge -->
+            <div id="callout" class="hidden absolute bottom-3 left-3 right-3 sm:right-auto max-w-sm px-3 py-2 rounded-lg bg-[var(--card)] border border-[var(--primary)] text-xs">
+              <span id="callout-text" class="font-medium text-[var(--foreground)]"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Execution Trace -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl flex flex-col overflow-hidden">
+          <div class="px-3.5 py-2 border-b border-[var(--border)] flex items-center justify-between text-xs">
+            <span class="font-semibold">Brain Trace</span>
+            <span id="latency-badge" class="font-mono text-[var(--muted-foreground)]">0 ms</span>
+          </div>
+          <div id="trace-log" class="p-3 space-y-2 text-xs flex-1 overflow-y-auto max-h-80">
+            <div class="text-[var(--muted-foreground)]">Click <strong>Run Command</strong> to simulate Sky-Fall&rsquo;s capture &rarr; decide &rarr; safety gate &rarr; action loop.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Metrics Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Python Package</div>
+          <div class="text-sm font-semibold font-mono mt-0.5">sky-fall 0.3.0</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Rebranded Files</div>
+          <div class="text-sm font-semibold font-mono mt-0.5">592 updated</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">Protocol Schema</div>
+          <div class="text-sm font-semibold font-mono mt-0.5">skyfall v1</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+          <div class="text-xs text-[var(--muted-foreground)]">License</div>
+          <div class="text-sm font-semibold font-mono mt-0.5">MIT (attributed)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ARCHITECTURE -->
+    <section id="tab-architecture" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold font-mono">src/skyfall/</h2>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Python Brain</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Core agent loop, CLI (<code>sky-fall</code> &amp; <code>skyfall</code>), model-agnostic providers (OpenAI, Anthropic, Gemini, OpenRouter, Ollama, <code>fake:demo</code>), fast decision router, on-device speech-to-text, safety gate, MCP server, and WebSocket server.
+          </p>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold font-mono">app/</h2>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Swift macOS</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Native macOS 14+ menu-bar app (<code>SkyFall.app</code>) with <code>SkyFallCore</code>, <code>SkyFallClient</code>, <code>SkyFallApp</code>, and <code>skyfall-client</code>. ScreenCaptureKit, Accessibility executor, push-to-talk hotkey, and animated companion overlay.
+          </p>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold font-mono">clients/</h2>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Rust Workspace</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            Cross-platform Rust workspace containing <code>core</code>, <code>protocol</code>, <code>brain</code>, <code>linux</code> (X11/Wayland portal + PipeWire + AT-SPI), and <code>windows</code> (UI automation + WiX MSI packaging).
+          </p>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold font-mono">protocol/ &amp; tests/</h2>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">Schema &amp; QA</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+            <code>protocol/skyfall-protocol.v1.json</code> defines the wire contract shared across Python, Swift, and Rust. Comprehensive <code>tests/</code> suite covers safety gates, providers, voice, live duplex, redaction, and platform adapters.
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)] mb-3">Voice &amp; Screen Pipeline</h3>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-medium">1. Mic + Screen Capture</span>
+          <span class="text-[var(--muted-foreground)]">&rarr;</span>
+          <span class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-medium">2. Early STT</span>
+          <span class="text-[var(--muted-foreground)]">&rarr;</span>
+          <span class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-medium">3. Fast Decider</span>
+          <span class="text-[var(--muted-foreground)]">&rarr;</span>
+          <span class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-medium">4. Planner Model</span>
+          <span class="text-[var(--muted-foreground)]">&rarr;</span>
+          <span class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--primary)] font-medium">5. Safety Gate</span>
+          <span class="text-[var(--muted-foreground)]">&rarr;</span>
+          <span class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-medium">6. Action / Dry-Run</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SAFETY & CLI -->
+    <section id="tab-safety" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold">Interactive Safety Gate Preview</h2>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="gate-input" type="text" value="rm -rf ~/.cache" placeholder="Test an action phrase..."
+            class="flex-1 px-3 py-2 text-xs font-mono rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+          <button id="gate-btn" type="button" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium">Check Risk</button>
+        </div>
+        <div id="gate-result" class="text-xs px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+          Enter any action above to preview how Sky-Fall classifies it.
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold">Quick Start Commands</h2>
+        <div class="space-y-2 text-xs font-mono">
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-between gap-2">
+            <span class="truncate">uv venv .venv &amp;&amp; uv pip install --python .venv/bin/python -e '.[dev]'</span>
+            <button type="button" class="copy-btn text-[var(--primary)] shrink-0" data-copy="uv venv .venv && uv pip install --python .venv/bin/python -e '.[dev]'">Copy</button>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-between gap-2">
+            <span class="truncate">.venv/bin/sky-fall doctor</span>
+            <button type="button" class="copy-btn text-[var(--primary)] shrink-0" data-copy=".venv/bin/sky-fall doctor">Copy</button>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-between gap-2">
+            <span class="truncate">.venv/bin/sky-fall serve --provider fake:demo --decider local</span>
+            <button type="button" class="copy-btn text-[var(--primary)] shrink-0" data-copy=".venv/bin/sky-fall serve --provider fake:demo --decider local">Copy</button>
+          </div>
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] flex items-center justify-between gap-2">
+            <span class="truncate">make app   # macOS 14+ native SkyFall.app build</span>
+            <button type="button" class="copy-btn text-[var(--primary)] shrink-0" data-copy="make app">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // Tab switching
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    function setTab(name) {
+      tabBtns.forEach(btn => {
+        const active = btn.dataset.tab === name;
+        btn.classList.toggle('border-[var(--primary)]', active);
+        btn.classList.toggle('text-[var(--foreground)]', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+      });
+      tabPanels.forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== 'tab-' + name);
+      });
+    }
+    tabBtns.forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+    setTab('studio');
+
+    // Preset command chips
+    const cmdInput = document.getElementById('cmd-input');
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        cmdInput.value = btn.dataset.cmd;
+        runSimulation();
+      });
+    });
+
+    // Simulation logic
+    const companion = document.getElementById('companion');
+    const pulse = document.getElementById('companion-pulse');
+    const actionPath = document.getElementById('action-path');
+    const traceLog = document.getElementById('trace-log');
+    const callout = document.getElementById('callout');
+    const calloutText = document.getElementById('callout-text');
+    const screenStatus = document.getElementById('screen-status');
+    const latencyBadge = document.getElementById('latency-badge');
+    const modeSelect = document.getElementById('mode-select');
+    const providerSelect = document.getElementById('provider-select');
+
+    let darkToggle = true;
+    let simTimers = [];
+
+    function clearTimers() {
+      simTimers.forEach(t => clearTimeout(t));
+      simTimers = [];
+    }
+
+    function addTrace(step, detail, colorVar) {
+      const row = document.createElement('div');
+      row.className = 'p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] flex flex-col gap-0.5';
+      const top = document.createElement('div');
+      top.className = 'flex items-center justify-between gap-2';
+      const title = document.createElement('span');
+      title.className = 'font-medium';
+      title.style.color = colorVar || 'var(--foreground)';
+      title.textContent = step;
+      top.appendChild(title);
+      const body = document.createElement('div');
+      body.className = 'text-[var(--muted-foreground)] font-mono';
+      body.textContent = detail;
+      row.appendChild(top);
+      row.appendChild(body);
+      traceLog.appendChild(row);
+      traceLog.scrollTop = traceLog.scrollHeight;
+    }
+
+    function pickTarget(cmd) {
+      const c = cmd.toLowerCase();
+      if (c.includes('delete') || c.includes('rm ') || c.includes('cache')) {
+        return { x: 22, y: 66, label: 'Clear Cache button', risky: true, action: 'hold for user confirmation' };
+      }
+      if (c.includes('search') || c.includes('docs')) {
+        return { x: 74, y: 18, label: 'Search docs bar', risky: false, action: 'focus & type query' };
+      }
+      if (c.includes('dark') || c.includes('theme') || c.includes('setting')) {
+        return { x: 23, y: 50, label: 'Dark Mode toggle', risky: false, action: 'toggle Dark Mode' };
+      }
+      return { x: 64, y: 56, label: 'Release Notes pane', risky: false, action: 'scroll down 360px' };
+    }
+
+    function runSimulation() {
+      clearTimers();
+      const cmd = (cmdInput.value || 'Scroll down').trim();
+      const mode = modeSelect.value;
+      const provider = providerSelect.value;
+      const target = pickTarget(cmd);
+
+      traceLog.innerHTML = '';
+      callout.classList.add('hidden');
+      pulse.classList.remove('hidden');
+      screenStatus.textContent = 'running (' + mode + ')';
+      latencyBadge.textContent = '...';
+
+      const startX = 50, startY = 50;
+      companion.style.left = startX + '%';
+      companion.style.top = startY + '%';
+      actionPath.setAttribute('d', '');
+
+      addTrace('1. Capture + Early STT', `transcript="${cmd}"`, 'var(--chart-2)');
+
+      simTimers.push(setTimeout(() => {
+        addTrace('2. Fast Decider (local)', `route=act provider=${provider}`, 'var(--primary)');
+      }, 280));
+
+      simTimers.push(setTimeout(() => {
+        const d = `M ${startX} ${startY} Q ${(startX + target.x) / 2} ${Math.min(startY, target.y) - 10} ${target.x} ${target.y}`;
+        actionPath.setAttribute('d', d);
+        companion.style.left = target.x + '%';
+        companion.style.top = target.y + '%';
+        addTrace('3. Planner Target', `target="${target.label}" (${target.x}%, ${target.y}%)`, 'var(--foreground)');
+      }, 560));
+
+      simTimers.push(setTimeout(() => {
+        if (target.risky) {
+          addTrace('4. Safety Gate', 'BLOCKED: destructive action requires explicit confirm', 'var(--error)');
+          calloutText.textContent = `Safety Gate paused: "${target.label}" — confirm before executing.`;
+          screenStatus.textContent = 'awaiting confirm';
+        } else if (mode === 'dry-run') {
+          addTrace('4. Safety Gate', 'ALLOW (dry-run: no input injected)', 'var(--success)');
+          calloutText.textContent = `Dry run: would ${target.action} on "${target.label}".`;
+          screenStatus.textContent = 'dry-run complete';
+        } else {
+          addTrace('4. Safety Gate', `ALLOW (${mode}): executed ${target.action}`, 'var(--success)');
+          calloutText.textContent = `${mode === 'confirm' ? 'Confirmed & executed' : 'Executed'}: ${target.action}.`;
+          screenStatus.textContent = 'done';
+          if (cmd.toLowerCase().includes('dark')) {
+            darkToggle = !darkToggle;
+            const pill = document.getElementById('theme-pill');
+            pill.classList.toggle('bg-[var(--primary)]', darkToggle);
+            pill.classList.toggle('bg-[var(--muted-foreground)]', !darkToggle);
+          }
+        }
+        callout.classList.remove('hidden');
+        pulse.classList.add('hidden');
+        latencyBadge.textContent = provider === 'fake:demo' ? '142 ms' : '618 ms';
+      }, 1150));
+    }
+
+    document.getElementById('run-btn').addEventListener('click', runSimulation);
+    cmdInput.addEventListener('keydown', e => { if (e.key === 'Enter') runSimulation(); });
+
+    // Safety Gate Checker
+    const gateInput = document.getElementById('gate-input');
+    const gateResult = document.getElementById('gate-result');
+    function checkGate() {
+      const val = (gateInput.value || '').toLowerCase();
+      if (/rm\s+-rf|delete|format|drop\s+table|sudo|password|bank|transfer|wire|send\s+email/.test(val)) {
+        gateResult.textContent = 'HIGH RISK — Sky-Fall safety gate stops and asks for explicit confirmation before acting.';
+        gateResult.style.borderColor = 'var(--error)';
+        gateResult.style.color = 'var(--error)';
+      } else if (/close|quit|submit|post|publish|install|uninstall/.test(val)) {
+        gateResult.textContent = 'MEDIUM RISK — Prompts in confirm mode; allowed in dry-run preview.';
+        gateResult.style.borderColor = 'var(--warning)';
+        gateResult.style.color = 'var(--warning)';
+      } else {
+        gateResult.textContent = 'LOW RISK — Safe navigation/read action allowed directly.';
+        gateResult.style.borderColor = 'var(--success)';
+        gateResult.style.color = 'var(--success)';
+      }
+    }
+    document.getElementById('gate-btn').addEventListener('click', checkGate);
+    checkGate();
+
+    // Copy buttons
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        navigator.clipboard?.writeText(btn.dataset.copy).catch(() => {});
+        const orig = btn.textContent;
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = orig; }, 1200);
+      });
+    });
+  </script>
+</body>
+</html>

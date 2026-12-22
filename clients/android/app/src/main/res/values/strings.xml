@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Sky-Fall</string>
+    <string name="accessibility_service_label">Sky-Fall Screen Agent</string>
+    <string name="accessibility_service_description">Allows Sky-Fall to inspect visible UI elements and perform taps, scrolls, and typing when you explicitly run a command.</string>
+</resources>
