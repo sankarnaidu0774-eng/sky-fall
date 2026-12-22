@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: jarvis-freefall
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/status
+    envVars:
+      - key: JARVIS_HOST
+        value: 0.0.0.0
+      - key: JARVIS_PROVIDER
+        value: simulated
+      - key: JARVIS_DECIDER_MODEL
+        value: jarvis-fast-local
+      - key: JARVIS_PLANNER_MODEL
+        value: jarvis-fast-local
+      - key: JARVIS_API_KEY
+        sync: false
