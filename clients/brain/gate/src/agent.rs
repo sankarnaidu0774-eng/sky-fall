@@ -176,7 +176,7 @@ mod tests {
         "uvx skyfall run --live --yes-live --text hi",
         "uv tool run skyfall run --live --yes-live",
         "~/.local/bin/skyfall run --live --yes-live --text hi",
-        "fr''eefall run --live --yes-live --text hi",
+        "sk''yfall run --live --yes-live --text hi",
         "cd ~; skyfall run --live --yes-live --text hi",
         "true && skyfall run --live --no-confirm --text hi",
         "skyfall-client connect --mode drive --confirmations off",

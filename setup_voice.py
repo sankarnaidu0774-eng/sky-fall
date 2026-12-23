@@ -1,4 +1,5 @@
 """Download the small official Vosk English model for local/offline speech input."""
+
 from __future__ import annotations
 
 import sys
