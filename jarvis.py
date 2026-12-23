@@ -36,6 +36,38 @@ WINDOWS_APPS = {
     "explorer": ["explorer.exe"],
     "vscode": ["code"],
     "code": ["code"],
+    "paint": ["mspaint.exe"],
+    "terminal": ["wt.exe"],
+    "cmd": ["cmd.exe"],
+    "powershell": ["powershell.exe"],
+    "taskmanager": ["taskmgr.exe"],
+    "tasks": ["taskmgr.exe"],
+    "snip": ["snippingtool.exe"],
+    "chrome": ["chrome.exe"],
+    "edge": ["msedge.exe"],
+    "wordpad": ["write.exe"],
+}
+WINDOWS_URIS = {
+    "settings": "ms-settings:",
+    "wifi": "ms-settings:network-wifi",
+    "bluetooth": "ms-settings:bluetooth",
+    "display": "ms-settings:display",
+    "sound": "ms-settings:sound",
+}
+WEB_SHORTCUTS = {
+    "youtube": "https://www.youtube.com",
+    "github": "https://github.com",
+    "gmail": "https://mail.google.com",
+    "google": "https://www.google.com",
+}
+# Windows virtual key codes for media/volume/desktop actions (no external packages).
+VK_CODES = {
+    "volume_mute": 0xAD,
+    "volume_down": 0xAE,
+    "volume_up": 0xAF,
+    "next_track": 0xB0,
+    "prev_track": 0xB1,
+    "play_pause": 0xB3,
 }
 MAC_APPS = {"textedit": ["open", "-a", "TextEdit"], "files": ["open", "~"], "calculator": ["open", "-a", "Calculator"]}
 LINUX_APPS = {"files": ["xdg-open", str(Path.home())], "calculator": ["gnome-calculator"]}
@@ -85,10 +117,19 @@ def open_app(name: str) -> str:
     if key in ("browser", "web browser", "internet"):
         webbrowser.open("https://www.google.com")
         return "Opened your default browser."
+    if key in WEB_SHORTCUTS:
+        webbrowser.open(WEB_SHORTCUTS[key])
+        return f"Opened {key}."
+    if os.name == "nt" and key in WINDOWS_URIS:
+        try:
+            os.startfile(WINDOWS_URIS[key])  # type: ignore[attr-defined]
+            return f"Opened Windows {key} settings."
+        except OSError as exc:
+            return f"Could not open {key} settings: {exc}"
     table = WINDOWS_APPS if os.name == "nt" else MAC_APPS if sys.platform == "darwin" else LINUX_APPS
     command = table.get(key)
     if command is None:
-        allowed = ", ".join(sorted(set(table) | {"browser"}))
+        allowed = ", ".join(sorted(set(table) | set(WEB_SHORTCUTS) | {"browser"} | (set(WINDOWS_URIS) if os.name == "nt" else set())))
         return f"I can only launch allowlisted apps right now: {allowed}."
     try:
         if os.name == "nt":
@@ -98,6 +139,133 @@ def open_app(name: str) -> str:
         return f"Opened {key}."
     except (OSError, FileNotFoundError) as exc:
         return f"Could not open {key}: {exc}. It may not be installed or on PATH."
+
+
+def _windows_tap_vk(vk_code: int, times: int = 1) -> None:
+    import ctypes
+
+    user32 = ctypes.windll.user32  # type: ignore[attr-defined]
+    keyeventf_keyup = 0x0002
+    for _ in range(max(1, min(20, times))):
+        user32.keybd_event(vk_code, 0, 0, 0)
+        user32.keybd_event(vk_code, 0, keyeventf_keyup, 0)
+
+
+def media_action(action: str, times: int = 1) -> str:
+    if os.name != "nt":
+        return "Volume and media controls are currently implemented for Windows only."
+    vk = VK_CODES.get(action)
+    if vk is None:
+        return f"Unknown media action: {action}"
+    try:
+        _windows_tap_vk(vk, times=times)
+        return f"Done: {action.replace('_', ' ')}."
+    except Exception as exc:
+        return f"Media control failed: {exc}"
+
+
+def lock_screen() -> str:
+    if os.name != "nt":
+        return "Lock screen is currently implemented for Windows only."
+    try:
+        import ctypes
+
+        ctypes.windll.user32.LockWorkStation()  # type: ignore[attr-defined]
+        return "Locked Windows."
+    except Exception as exc:
+        return f"Could not lock Windows: {exc}"
+
+
+def show_desktop() -> str:
+    if os.name != "nt":
+        return "Show desktop is currently implemented for Windows only."
+    try:
+        import ctypes
+
+        user32 = ctypes.windll.user32  # type: ignore[attr-defined]
+        vk_lwin, vk_d, keyeventf_keyup = 0x5B, 0x44, 0x0002
+        user32.keybd_event(vk_lwin, 0, 0, 0)
+        user32.keybd_event(vk_d, 0, 0, 0)
+        user32.keybd_event(vk_d, 0, keyeventf_keyup, 0)
+        user32.keybd_event(vk_lwin, 0, keyeventf_keyup, 0)
+        return "Toggled desktop view (Win+D)."
+    except Exception as exc:
+        return f"Could not toggle desktop: {exc}"
+
+
+def take_screenshot() -> str:
+    try:
+        import mss
+        from PIL import Image
+    except ImportError:
+        return "Screenshot needs mss and Pillow. Run Setup-App.bat first."
+    out_dir = Path.home() / "Pictures" / "Jarvis"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / f"jarvis-{datetime.now().strftime('%Y%m%d-%H%M%S')}.png"
+    try:
+        with mss.mss() as capture:
+            raw = capture.grab(capture.monitors[1])
+            image = Image.frombytes("RGB", raw.size, raw.rgb)
+        image.save(out_path, format="PNG")
+        return f"Saved screenshot to {out_path}"
+    except Exception as exc:
+        return f"Screenshot failed: {exc}"
+
+
+def read_clipboard() -> str:
+    if os.name != "nt":
+        return "Clipboard read is currently implemented for Windows only."
+    try:
+        proc = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "Get-Clipboard"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        )
+        content = proc.stdout.strip()
+        if not content:
+            return "Clipboard is empty."
+        return f"Clipboard:\n{content[:2000]}"
+    except (OSError, subprocess.SubprocessError) as exc:
+        return f"Could not read clipboard: {exc}"
+
+
+def list_running_apps() -> str:
+    if os.name != "nt":
+        return "Running apps list is currently implemented for Windows only."
+    try:
+        proc = subprocess.run(
+            ["tasklist", "/FI", "STATUS eq running", "/FO", "CSV", "/NH"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        )
+        names: list[str] = []
+        seen: set[str] = set()
+        for line in proc.stdout.splitlines():
+            parts = line.split('","')
+            if parts:
+                name = parts[0].strip('"')
+                if name and name.lower() not in seen:
+                    seen.add(name.lower())
+                    names.append(name)
+        return "Running processes (top 40):\n" + ", ".join(names[:40])
+    except (OSError, subprocess.SubprocessError) as exc:
+        return f"Could not list running apps: {exc}"
+
+
+def web_search(query: str, site: str = "google") -> str:
+    from urllib.parse import quote_plus
+
+    q = query.strip()
+    if not q:
+        return f"Usage: /{site} <search text>"
+    encoded = quote_plus(q)
+    url = f"https://www.youtube.com/results?search_query={encoded}" if site == "youtube" else f"https://www.google.com/search?q={encoded}"
+    webbrowser.open(url)
+    return f"Opened {site.title()} search for: {q}"
 
 
 def speak_locally(text: str) -> str:
@@ -248,11 +416,17 @@ def help_text() -> str:
   /status                 Show this computer's OS and optional live resource metrics
   /time                   Show local date and time
   /files [folder]         List a folder (defaults to your home folder; read-only)
-  /open browser           Open the default browser
-  /open notepad           Open Notepad (Windows)
-  /open calculator        Open Calculator (Windows)
-  /open files             Open File Explorer (Windows)
-  /open vscode            Open VS Code if installed
+  /open <app|site>        Launch allowlisted apps (notepad, paint, chrome, edge, terminal, settings, youtube, ...)
+  /search <query>         Open Google search in your default browser
+  /youtube <query>        Search YouTube in your default browser
+  /volume up|down         Adjust Windows system volume
+  /mute                   Mute or unmute Windows audio
+  /play | /next | /prev   Media playback controls (Windows)
+  /screenshot             Save a PNG screenshot to Pictures\\Jarvis
+  /desktop                Toggle desktop view (Win+D, Windows)
+  /lock                   Lock the Windows screen
+  /clipboard              Show current clipboard text (read-only, Windows)
+  /apps                   List running Windows processes (read-only)
   /say text               Speak text locally with Windows TTS
   /listen                 Listen once using the offline English speech model
   /clear                  Clear chat context
@@ -283,10 +457,40 @@ def handle_command(text: str) -> str | None:
         return list_files(text[7:].strip().strip('"'))
     if lowered.startswith("/open "):
         return open_app(text[6:].strip())
-    if lowered.startswith("open ") and lowered[5:] in WINDOWS_APPS | MAC_APPS | LINUX_APPS:
+    all_openable = set(WINDOWS_APPS) | set(MAC_APPS) | set(LINUX_APPS) | set(WINDOWS_URIS) | set(WEB_SHORTCUTS)
+    if lowered.startswith("open ") and lowered[5:] in all_openable:
         return open_app(text[5:].strip())
     if lowered in ("open browser", "open my browser"):
         return open_app("browser")
+    if lowered.startswith("/search "):
+        return web_search(text[8:], "google")
+    if lowered.startswith(("search for ", "google ")):
+        prefix = 11 if lowered.startswith("search for ") else 7
+        return web_search(text[prefix:], "google")
+    if lowered.startswith("/youtube "):
+        return web_search(text[9:], "youtube")
+    if lowered in ("/volume up", "volume up", "increase volume", "louder"):
+        return media_action("volume_up", times=5)
+    if lowered in ("/volume down", "volume down", "decrease volume", "quieter"):
+        return media_action("volume_down", times=5)
+    if lowered in ("/mute", "mute", "unmute", "toggle mute"):
+        return media_action("volume_mute")
+    if lowered in ("/play", "/pause", "play pause", "pause music", "resume music"):
+        return media_action("play_pause")
+    if lowered in ("/next", "next song", "next track"):
+        return media_action("next_track")
+    if lowered in ("/prev", "/previous", "previous song", "previous track"):
+        return media_action("prev_track")
+    if lowered in ("/screenshot", "take screenshot", "take a screenshot"):
+        return take_screenshot()
+    if lowered in ("/desktop", "show desktop", "minimize all"):
+        return show_desktop()
+    if lowered in ("/lock", "lock screen", "lock pc", "lock computer"):
+        return lock_screen()
+    if lowered in ("/clipboard", "read clipboard", "show clipboard"):
+        return read_clipboard()
+    if lowered in ("/apps", "running apps", "list apps"):
+        return list_running_apps()
     if lowered.startswith("/say "):
         return speak_locally(text[5:].strip())
     if lowered == "/say":
