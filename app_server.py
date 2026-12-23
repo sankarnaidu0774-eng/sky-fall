@@ -15,7 +15,7 @@ from pathlib import Path
 import jarvis
 
 ROOT = Path(__file__).resolve().parent
-WEB = ROOT / "web"
+WEB = ROOT / "web" if (ROOT / "web" / "index.html").is_file() else ROOT
 VISION_URL = os.environ.get("JARVIS_VISION_URL", "").strip()
 VISION_MODEL = os.environ.get("JARVIS_VISION_MODEL", "").strip()
 VISION_KEY = os.environ.get("JARVIS_VISION_API_KEY", "").strip()
@@ -135,6 +135,10 @@ class Handler(SimpleHTTPRequestHandler):
                     "android_companion": "not paired",
                 },
             )
+            return
+        if self.path == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
             return
         if self.path == "/":
             self.path = "/index.html"
